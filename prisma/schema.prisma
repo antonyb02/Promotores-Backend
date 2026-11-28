@@ -1,0 +1,151 @@
+generator client{
+    provider = "prisma-client-js"
+}
+
+datasource db{
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+//ENUMS
+
+
+enum Moneda{
+    BS
+    USD
+    COP
+    EUR
+    BRL
+}
+
+
+enum RolUsuario{
+    SUPERADMIN
+    ADMIN
+    TECNICO
+    OPERADOR
+    CONSULTA
+}
+enum Estatus{
+    ACTIVO
+    INACTIVO
+    SUSPENDIDO
+}
+
+enum TipoCedula{
+    V
+    E
+}
+
+enum EstatusLista{
+    ACTIVO
+    NULO
+}
+
+
+model Usuario{
+    id Int @id @default(autoincrement())
+    nombre String
+    apellido String
+    usuario String @unique
+    correo String @unique
+    password String 
+    estatus Estatus @default(ACTIVO)
+    rol RolUsuario @default(OPERADOR)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    deletedAt DateTime? 
+
+    permisos    String[]       @default([])
+
+    creadoPorId Int?
+    creadoPor Usuario? @relation("UsuarioCreador" , fields: [creadoPorId],references: [id])
+    creados Usuario[] @relation("UsuarioCreador")
+    vendedoresCreados Vendedor[] 
+    taquillasCreadas      Taquilla[]
+    sorteosCreados Sorteo[]
+
+}
+
+
+model Vendedor{
+    id Int @id @default(autoincrement())
+    nombre String
+    cedula String
+    tipoCedula TipoCedula @default(V)
+    estatus Estatus @default(ACTIVO)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    creadoPorUsuarioId Int?
+    creadoPorUsuario Usuario? @relation(fields: [creadoPorUsuarioId],references: [id])
+    creadoPorTaquillaId Int?
+    creadoPorTaquilla Taquilla? @relation( fields: [creadoPorTaquillaId],references: [id])
+
+    listas Lista[]
+
+
+    deletedAt DateTime? 
+
+    @@unique([cedula,tipoCedula])
+
+}
+
+model Taquilla{
+    id Int @id @default(autoincrement())
+    nombreTaquilla String
+    usuario String @unique
+    password String 
+    estatus Estatus @default(ACTIVO)
+    createdAt DateTime @default(now())
+
+    creadoPorId Int 
+    creadoPor Usuario @relation(fields: [creadoPorId],references: [id])
+
+    vendedoresCreados Vendedor[]
+    listas Lista[]
+
+    updatedAt DateTime @updatedAt
+    deletedAt DateTime? 
+}
+
+model Sorteo{
+    id Int @id @default(autoincrement())
+    nombreSorteo String
+    horaSorteo String
+    estatus Estatus @default(ACTIVO)
+    deletedAt DateTime? 
+    updatedAt DateTime @updatedAt
+    createdAt DateTime @default(now())
+
+    creadoPorId Int 
+    creadoPor Usuario @relation(fields: [creadoPorId],references: [id])
+
+    listasSorteo Lista[]
+
+    @@unique([nombreSorteo,horaSorteo])
+}
+
+model Lista{
+    id Int @id @default(autoincrement())
+    monto Decimal @db.Decimal(14,2)
+    moneda Moneda
+    createdAt DateTime @default(now())
+    estatus EstatusLista @default(ACTIVO)
+    updatedAt DateTime @updatedAt
+
+
+    sorteoId Int
+    sorteo Sorteo @relation(fields: [sorteoId],references: [id])
+    creadoPorTaquillaId Int
+    creadoPorTaquilla Taquilla @relation( fields: [creadoPorTaquillaId],references: [id])
+    vendedorId Int
+    vendedor Vendedor @relation( fields: [vendedorId],references: [id])
+
+    @@index([createdAt])
+    @@index([sorteoId, createdAt])
+    @@index([creadoPorTaquillaId, createdAt])
+    @@index([vendedorId, createdAt])
+
+}
+
