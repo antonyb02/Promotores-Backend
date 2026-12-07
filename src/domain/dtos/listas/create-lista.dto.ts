@@ -1,18 +1,30 @@
-import { Monedas } from "../../../interfaces/generales";
+import { LetrasListas, Monedas } from "../../../interfaces/generales";
 
 export class CreateListaDto {
   private constructor(
     public readonly monto: number,
     public readonly moneda: Monedas,
+    public readonly titulo: string,
     public readonly sorteoId: number,
     public readonly vendedorId: number,
     public readonly taquillaId: number,
+    public readonly letra: LetrasListas,
   ) {}
 
   static create(props: {
     [key: string]: any;
   }): [string | undefined, CreateListaDto | undefined] {
-    const { monto, moneda, sorteoId, vendedorId, taquillaId } = props;
+    const { monto, moneda, sorteoId, vendedorId, taquillaId, titulo, letra } =
+      props;
+
+    if (typeof titulo !== "string") {
+      return ["El titulo de la lista es obligatorio", undefined];
+    }
+
+    const cleanTitulo = titulo.trim();
+    if (!cleanTitulo) {
+      return ["El titulo de la lista no puede estar vacío", undefined];
+    }
 
     const cleanSorteoId = Number(sorteoId);
     if (
@@ -69,15 +81,27 @@ export class CreateListaDto {
         undefined,
       ];
     }
+    if (typeof letra !== "string") {
+      return ["La letra es obligatoria y debe ser un texto", undefined];
+    }
+    const cleanLetra = letra.trim().toUpperCase() as LetrasListas;
+    if (!Object.values(LetrasListas).includes(cleanLetra)) {
+      return [
+        `Letra no válida. Debe ser uno de: ${Object.values(LetrasListas).join(", ")}`,
+        undefined,
+      ];
+    }
 
     return [
       undefined,
       new CreateListaDto(
         montoRedondeado,
         cleanMoneda,
+        cleanTitulo,
         cleanSorteoId,
         cleanVendedorId,
         cleanTaquillaId,
+        cleanLetra,
       ),
     ];
   }

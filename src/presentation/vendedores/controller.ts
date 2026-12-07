@@ -5,6 +5,7 @@ import { BaseController } from "../shared/base.controller";
 import { CreateVendedorDto } from "../../domain/dtos/vendedores/create-vendedor.dto";
 import { ModifyVendedorDto } from "../../domain/dtos/vendedores/modify-vendedor.dto";
 import { FilterVendedorDto } from "../../domain/dtos/vendedores/filter-vendedor.dto";
+import { ObtenerVendedorCedulaDto } from "../../domain/dtos/vendedores/obtener-vendedor-cedula.dto";
 
 export class VendedoresController extends BaseController {
   constructor(private readonly vendedorRepository: PrismaVendedorRepository) {
@@ -111,6 +112,27 @@ export class VendedoresController extends BaseController {
     this.vendedorRepository
       .cambiarEstatus(Number(id), "SUSPENDIDO")
       .then((vendedor) => {
+        res.json(vendedor);
+      })
+      .catch((error) => this.handleError(error, res));
+  };
+  public obtenerVendedorPorCedula = (req: Request, res: Response) => {
+    const [error, buscarCedulaDto] = ObtenerVendedorCedulaDto.create(
+      req.params,
+    );
+    if (error) return this.handleError(CustomError.badRequest(error), res);
+
+    this.vendedorRepository
+      .obtenerPorCedula(buscarCedulaDto!.cedula, buscarCedulaDto!.tipoCedula)
+      .then((vendedor) => {
+        if (!vendedor) {
+          return this.handleError(
+            CustomError.notFound(
+              `Vendedor con cédula ${buscarCedulaDto!.tipoCedula}-${buscarCedulaDto!.cedula} no encontrado`,
+            ),
+            res,
+          );
+        }
         res.json(vendedor);
       })
       .catch((error) => this.handleError(error, res));

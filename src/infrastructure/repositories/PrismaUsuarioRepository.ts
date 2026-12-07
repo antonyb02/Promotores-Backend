@@ -17,6 +17,7 @@ const USUARIO_SELECT_SEGURO = {
   permisos: true,
   estatus: true,
   createdAt: true,
+  updatedAt: true,
 };
 
 export class PrismaUsuarioRepository {

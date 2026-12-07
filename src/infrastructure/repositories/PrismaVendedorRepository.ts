@@ -1,10 +1,11 @@
-import { Estatus, Prisma } from "@prisma/client";
+import { Estatus, Prisma, TipoCedula } from "@prisma/client";
 import { PrismaEnumMapper } from "../../mappers/PrismaEnumMapper";
 import { prisma } from "../database/prisma";
 import { CustomError } from "../../domain/errors/custom.error";
 import { CreateVendedorDto } from "../../domain/dtos/vendedores/create-vendedor.dto";
 import { FilterVendedorDto } from "../../domain/dtos/vendedores/filter-vendedor.dto";
 import { ModifyVendedorDto } from "../../domain/dtos/vendedores/modify-vendedor.dto";
+import { TiposCedula } from "../../interfaces/generales";
 const VENDEDOR_SELECT_SEGURO = {
   id: true,
   nombre: true,
@@ -12,6 +13,8 @@ const VENDEDOR_SELECT_SEGURO = {
   createdAt: true,
   cedula: true,
   tipoCedula: true,
+  updatedAt: true,
+  telefono: true,
 };
 
 export class PrismaVendedorRepository {
@@ -20,6 +23,7 @@ export class PrismaVendedorRepository {
       cedula,
       nombre,
       tipoCedula,
+      telefono,
       creadoPorTaquillaId,
       creadoPorUsuarioId,
     } = dto;
@@ -66,6 +70,7 @@ export class PrismaVendedorRepository {
       nombre,
       cedula,
       tipoCedula,
+      telefono,
     };
     if (creadoPorTaquillaId) {
       data.creadoPorTaquillaId = creadoPorTaquillaId;
@@ -82,6 +87,16 @@ export class PrismaVendedorRepository {
   public async obtenerPorId(id: number) {
     return await prisma.vendedor.findUnique({
       where: { id, deletedAt: null },
+      select: VENDEDOR_SELECT_SEGURO,
+    });
+  }
+  public async obtenerPorCedula(cedula: string, tipoCedula: TipoCedula) {
+    return await prisma.vendedor.findFirst({
+      where: {
+        cedula: cedula,
+        tipoCedula: tipoCedula,
+        deletedAt: null,
+      },
       select: VENDEDOR_SELECT_SEGURO,
     });
   }
@@ -114,12 +129,15 @@ export class PrismaVendedorRepository {
       creadoPorUsuarioId,
       nombre,
       tipoCedula,
+      telefono,
     } = dto;
 
     if (nombre !== undefined)
       where.nombre = { contains: nombre, mode: "insensitive" };
     if (cedula !== undefined)
       where.cedula = { contains: cedula, mode: "insensitive" };
+    if (telefono !== undefined)
+      where.telefono = { contains: telefono, mode: "insensitive" };
 
     if (estatus) where.estatus = PrismaEnumMapper.toEstatusUsuario(estatus);
     if (tipoCedula)
@@ -149,7 +167,7 @@ export class PrismaVendedorRepository {
     };
   }
   public async actualizar(dto: ModifyVendedorDto) {
-    const { id, estatus, cedula, nombre, tipoCedula } = dto;
+    const { id, estatus, cedula, nombre, tipoCedula, telefono } = dto;
     const existe = await prisma.vendedor.findUnique({
       where: { id: id, deletedAt: null },
     });
@@ -180,6 +198,7 @@ export class PrismaVendedorRepository {
     const data: Prisma.VendedorUpdateInput = {};
     if (nombre !== undefined) data.nombre = nombre;
     if (cedula !== undefined) data.cedula = cedula;
+    if (telefono !== undefined) data.telefono = telefono;
 
     if (estatus !== undefined)
       data.estatus = PrismaEnumMapper.toEstatusUsuario(estatus);

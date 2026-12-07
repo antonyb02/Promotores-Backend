@@ -25,6 +25,11 @@ export class VendedoresRoutes {
       AuthMiddleware.verificarPermiso("vendedores:leer", true),
       controllerVendedor.obtenerVendedorId,
     );
+    router.get(
+      "/:tipoCedula/:cedula",
+      AuthMiddleware.verificarPermiso("vendedores:leer", true),
+      controllerVendedor.obtenerVendedorPorCedula,
+    );
 
     //POST
     router.post(

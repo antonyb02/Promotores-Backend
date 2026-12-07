@@ -5,6 +5,7 @@ export class CreateVendedorDto {
     public readonly nombre: string,
     public readonly cedula: string,
     public readonly tipoCedula: TiposCedula,
+    public readonly telefono: string,
     public readonly creadoPorUsuarioId?: number,
     public readonly creadoPorTaquillaId?: number,
   ) {}
@@ -18,6 +19,7 @@ export class CreateVendedorDto {
       tipoCedula = TiposCedula.V,
       creadoPorUsuarioId,
       creadoPorTaquillaId,
+      telefono,
     } = props;
     if (typeof nombre !== "string") {
       return ["El nombre del vendedor es obligatorio", undefined];
@@ -37,6 +39,21 @@ export class CreateVendedorDto {
     if (!/^\d{5,12}$/.test(cleanCedula)) {
       return [
         "La cédula debe contener solo números (entre 5 y 12 dígitos)",
+        undefined,
+      ];
+    }
+    if (typeof telefono !== "string" && typeof telefono !== "number") {
+      return ["El teléfono del vendedor es obligatorio", undefined];
+    }
+    const cleanTelefono = String(telefono)
+      .replace(/[\s().+-]/g, "")
+      .trim();
+    if (!cleanTelefono) {
+      return ["El teléfono del vendedor no puede estar vacío", undefined];
+    }
+    if (!/^\d{7,15}$/.test(cleanTelefono)) {
+      return [
+        "El teléfono debe contener solo números (entre 7 y 15 dígitos)",
         undefined,
       ];
     }
@@ -94,6 +111,7 @@ export class CreateVendedorDto {
         cleanNombre,
         cleanCedula,
         cleanTipoCedula,
+        cleanTelefono,
         cleanCreadoPorUsuarioId,
         cleanCreadoPorTaquillaId,
       ),

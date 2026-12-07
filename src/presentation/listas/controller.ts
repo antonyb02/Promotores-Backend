@@ -82,4 +82,13 @@ export class ListasController extends BaseController {
       .then((listas) => res.json(listas))
       .catch((error) => this.handleError(error, res));
   };
+  public obtenerResumenTaquillas = (req: Request, res: Response) => {
+    const [error, filterListaDto] = FilterListaDto.create(req.query);
+    if (error) return this.handleError(CustomError.badRequest(error), res);
+
+    this.listaRepository
+      .obtenerResumenPorTaquilla(filterListaDto!)
+      .then((resumen) => res.json(resumen))
+      .catch((error) => this.handleError(error, res));
+  };
 }

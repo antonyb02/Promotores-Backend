@@ -21,6 +21,14 @@ export class ListasRoutes {
     );
 
     router.get(
+      "/resumen-taquillas",
+      [
+        AuthMiddleware.validarJWT,
+        AuthMiddleware.verificarPermiso("listas:leer"),
+      ],
+      controllerLista.obtenerResumenTaquillas,
+    );
+    router.get(
       "/:id",
       [
         AuthMiddleware.validarJWTUsuarioOTaquilla,

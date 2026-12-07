@@ -11,12 +11,14 @@ const SORTEO_SELECT_SEGURO = {
   nombreSorteo: true,
   estatus: true,
   createdAt: true,
+  updatedAt: true,
   horaSorteo: true,
+  diasDisponibles: true,
 };
 
 export class PrismaSorteoRepository {
   public async crear(dto: CreateSorteoDto) {
-    const { creadoPorId, horaSorteo, nombreSorteo } = dto;
+    const { creadoPorId, horaSorteo, nombreSorteo, diasDisponibles } = dto;
 
     if (creadoPorId) {
       const usuarioCreador = await prisma.usuario.findFirst({
@@ -48,6 +50,7 @@ export class PrismaSorteoRepository {
         horaSorteo,
         nombreSorteo,
         creadoPorId,
+        diasDisponibles,
       },
       select: SORTEO_SELECT_SEGURO,
     });
@@ -110,7 +113,7 @@ export class PrismaSorteoRepository {
     };
   }
   public async actualizar(dto: ModifySorteoDto) {
-    const { id, estatus, horaSorteo, nombreSorteo } = dto;
+    const { id, estatus, horaSorteo, nombreSorteo, diasDisponibles } = dto;
     const existe = await prisma.sorteo.findUnique({
       where: { id: id, deletedAt: null },
     });
@@ -142,6 +145,8 @@ export class PrismaSorteoRepository {
 
     if (estatus !== undefined)
       data.estatus = PrismaEnumMapper.toEstatusUsuario(estatus);
+
+    if (diasDisponibles !== undefined) data.diasDisponibles = diasDisponibles;
 
     return await prisma.sorteo.update({
       where: { id: id, deletedAt: null },

@@ -5,6 +5,7 @@ export class ModifyVendedorDto {
     public readonly id: number,
     public readonly nombre?: string,
     public readonly cedula?: string,
+    public readonly telefono?: string,
     public readonly tipoCedula?: TiposCedula,
     public readonly estatus?: EstatusUsuario,
   ) {}
@@ -16,6 +17,7 @@ export class ModifyVendedorDto {
     if (this.cedula !== undefined) returnObj.cedula = this.cedula;
     if (this.tipoCedula !== undefined) returnObj.tipoCedula = this.tipoCedula;
     if (this.estatus !== undefined) returnObj.estatus = this.estatus;
+    if (this.telefono !== undefined) returnObj.telefono = this.telefono;
 
     return returnObj;
   }
@@ -23,7 +25,7 @@ export class ModifyVendedorDto {
   static create(object: {
     [key: string]: any;
   }): [string | undefined, ModifyVendedorDto | undefined] {
-    const { id, nombre, tipoCedula, cedula, estatus } = object;
+    const { id, nombre, tipoCedula, cedula, estatus, telefono } = object;
     if (
       typeof id === "boolean" ||
       Array.isArray(id) ||
@@ -54,6 +56,24 @@ export class ModifyVendedorDto {
       if (!/^\d{5,12}$/.test(cleanCedula)) {
         return [
           "La cédula debe contener solo números (entre 5 y 12 dígitos)",
+          undefined,
+        ];
+      }
+    }
+    let cleanTelefono: undefined | string;
+    if (telefono !== undefined) {
+      if (typeof telefono !== "string" && typeof telefono !== "number")
+        return ["El telefono debe ser un texto o numero", undefined];
+
+      cleanTelefono = String(telefono)
+        .replace(/[\s().+-]/g, "")
+        .trim();
+      if (!cleanTelefono) {
+        return ["El telefono del vendedor no puede estar vacío", undefined];
+      }
+      if (!/^\d{7,15}$/.test(cleanTelefono)) {
+        return [
+          "El telefono debe contener solo números (entre 7 y 15 dígitos)",
           undefined,
         ];
       }
@@ -93,6 +113,7 @@ export class ModifyVendedorDto {
         Number(id),
         nombre ? String(nombre.trim()) : undefined,
         cleanCedula,
+        cleanTelefono,
         cleanTipoCedula,
         cleanEstatus,
       ),

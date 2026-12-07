@@ -12,6 +12,7 @@ const TAQUILLA_SELECT_SEGURO = {
   usuario: true,
   estatus: true,
   createdAt: true,
+  updatedAt: true,
 };
 
 export class PrismaTaquillaRepository {

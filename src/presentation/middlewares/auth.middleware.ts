@@ -99,7 +99,7 @@ export class AuthMiddleware {
     const token = authorization.split(" ").at(1) || "";
     try {
       const payload = await JwtAdapter.validarToken<CustomJwtPayload>(token);
-      if (!payload || payload.tipo === "TAQUILLA") {
+      if (!payload || payload.tipo !== "TAQUILLA") {
         return res
           .status(401)
           .json({ error: "Token invalido o expirado para taquilla" });

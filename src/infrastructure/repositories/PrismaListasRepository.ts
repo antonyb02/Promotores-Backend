@@ -4,6 +4,7 @@ import { prisma } from "../database/prisma";
 import { CustomError } from "../../domain/errors/custom.error";
 import { CreateListaDto } from "../../domain/dtos/listas/create-lista.dto";
 import { FilterListaDto } from "../../domain/dtos/listas/filter-lista.dto";
+import { DiasSemana } from "../../interfaces/generales";
 
 const LISTA_SELECT_SEGURO = {
   id: true,
@@ -11,6 +12,8 @@ const LISTA_SELECT_SEGURO = {
   moneda: true,
   createdAt: true,
   estatus: true,
+  titulo: true,
+  letra: true,
   sorteo: {
     select: { id: true, nombreSorteo: true, horaSorteo: true },
   },
@@ -58,8 +61,25 @@ export class PrismaListaRepository {
     });
     return formatter.format(fecha); // Ej: "2026-11-27"
   }
+
+  private obtenerDiaSemanaVenezuela(): DiasSemana {
+    const formatter = new Intl.DateTimeFormat("es-VE", {
+      timeZone: "America/Caracas",
+      weekday: "long",
+    });
+    const diaTexto = formatter
+      .format(new Date())
+      .trim()
+      .toUpperCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, ""); // Convierte "miércoles" -> "MIERCOLES"
+
+    return diaTexto as DiasSemana;
+  }
+
   public async crear(dto: CreateListaDto) {
-    const { moneda, monto, sorteoId, taquillaId, vendedorId } = dto;
+    const { moneda, monto, sorteoId, taquillaId, vendedorId, titulo, letra } =
+      dto;
     const [taquilla, vendedor, sorteo] = await Promise.all([
       prisma.taquilla.findFirst({
         where: { id: taquillaId, deletedAt: null, estatus: "ACTIVO" },
@@ -88,7 +108,23 @@ export class PrismaListaRepository {
       );
     }
 
+    // Validamos que no haya pasado la hora de cierre del sorteo (Hora Venezuela UTC-4)
+    const { horaActual } = this.obtenerFechaHoraVenezuela();
+    if (horaActual >= sorteo.horaSorteo) {
+      throw CustomError.badRequest(
+        `El sorteo ${sorteo.nombreSorteo} (${sorteo.horaSorteo}) ya cerró. No se pueden registrar más listas`,
+      );
+    }
+
+    const diaHoy = this.obtenerDiaSemanaVenezuela();
+    if (!sorteo.diasDisponibles.includes(diaHoy)) {
+      throw CustomError.badRequest(
+        `El sorteo ${sorteo.nombreSorteo} no está disponible los días ${diaHoy}`,
+      );
+    }
+
     const monedaPrisma = PrismaEnumMapper.toMoneda(moneda);
+    const letraPrisma = PrismaEnumMapper.toLetraLista(letra);
 
     return await prisma.lista.create({
       data: {
@@ -97,6 +133,8 @@ export class PrismaListaRepository {
         creadoPorTaquillaId: taquillaId,
         vendedorId: vendedorId,
         sorteoId: sorteoId,
+        titulo,
+        letra: letraPrisma,
       },
       select: LISTA_SELECT_SEGURO,
     });
@@ -166,6 +204,8 @@ export class PrismaListaRepository {
       toFecha,
       toMonto,
       vendedorId,
+      titulo,
+      letra,
     } = dto;
 
     if (toMonto !== undefined && fromMonto === undefined) {
@@ -188,7 +228,9 @@ export class PrismaListaRepository {
     if (vendedorId) where.vendedorId = vendedorId;
     if (taquillaId) where.creadoPorTaquillaId = taquillaId;
     if (sorteoId) where.sorteoId = sorteoId;
+    if (titulo) where.titulo = { contains: titulo, mode: "insensitive" };
     if (moneda) where.moneda = PrismaEnumMapper.toMoneda(moneda);
+    if (letra) where.letra = PrismaEnumMapper.toLetraLista(letra);
 
     const [total, listas, totalesPorMoneda] = await Promise.all([
       prisma.lista.count({
@@ -197,7 +239,7 @@ export class PrismaListaRepository {
 
       prisma.lista.findMany({
         where,
-        orderBy: { id: "asc" },
+        orderBy: { id: "desc" },
         skip: limit * (page - 1),
         take: limit,
         select: LISTA_SELECT_SEGURO,
@@ -222,5 +264,104 @@ export class PrismaListaRepository {
       })),
       listas, // En minúscula para mantener consistencia con usuarios, taquillas, vendedores y sorteos
     };
+  }
+
+  public async obtenerResumenPorTaquilla(dto: FilterListaDto) {
+    const where: Prisma.ListaWhereInput = {
+      estatus: "ACTIVO", // Solo sumamos listas válidas, nunca anuladas
+    };
+
+    const {
+      fromFecha,
+      toFecha,
+      fromMonto,
+      toMonto,
+      moneda,
+      sorteoId,
+      taquillaId,
+      vendedorId,
+      titulo,
+      letra,
+    } = dto;
+
+    if (toMonto !== undefined && fromMonto === undefined) {
+      where.monto = { gte: 0, lte: toMonto };
+    }
+    if (toMonto === undefined && fromMonto !== undefined) {
+      where.monto = { gte: fromMonto };
+    }
+    if (toMonto !== undefined && fromMonto !== undefined) {
+      where.monto = { gte: fromMonto, lte: toMonto };
+    }
+    if (fromFecha !== undefined || toFecha !== undefined) {
+      where.createdAt = {
+        ...(fromFecha !== undefined ? { gte: fromFecha } : {}),
+        ...(toFecha !== undefined ? { lte: toFecha } : {}),
+      };
+    }
+
+    if (vendedorId) where.vendedorId = vendedorId;
+    if (taquillaId) where.creadoPorTaquillaId = taquillaId;
+    if (sorteoId) where.sorteoId = sorteoId;
+    if (titulo) where.titulo = { contains: titulo, mode: "insensitive" };
+    if (moneda) where.moneda = PrismaEnumMapper.toMoneda(moneda);
+    if (letra) where.letra = PrismaEnumMapper.toLetraLista(letra);
+
+    // 1. Agrupamos en Postgres por Taquilla y Moneda
+    const agrupado = await prisma.lista.groupBy({
+      by: ["creadoPorTaquillaId", "moneda"],
+      where,
+      _sum: { monto: true },
+      _count: { id: true },
+    });
+
+    if (agrupado.length === 0) {
+      return [];
+    }
+
+    // 2. Obtenemos los nombres de las taquillas involucradas en una sola consulta
+    const taquillaIds = [
+      ...new Set(agrupado.map((item) => item.creadoPorTaquillaId)),
+    ];
+
+    const taquillas = await prisma.taquilla.findMany({
+      where: { id: { in: taquillaIds } },
+      select: { id: true, nombreTaquilla: true },
+    });
+
+    const mapaNombres = new Map(taquillas.map((t) => [t.id, t.nombreTaquilla]));
+
+    // 3. Estructuramos la respuesta agrupada por taquilla con sus monedas
+    const reporteMap = new Map<
+      number,
+      {
+        taquillaId: number;
+        nombreTaquilla: string;
+        totalesPorMoneda: {
+          moneda: string;
+          totalMonto: number;
+          cantidadListas: number;
+        }[];
+      }
+    >();
+
+    for (const fila of agrupado) {
+      const idTaq = fila.creadoPorTaquillaId;
+      if (!reporteMap.has(idTaq)) {
+        reporteMap.set(idTaq, {
+          taquillaId: idTaq,
+          nombreTaquilla: mapaNombres.get(idTaq) || "Taquilla Desconocida",
+          totalesPorMoneda: [],
+        });
+      }
+
+      reporteMap.get(idTaq)!.totalesPorMoneda.push({
+        moneda: fila.moneda,
+        totalMonto: Number(fila._sum.monto ?? 0),
+        cantidadListas: fila._count.id,
+      });
+    }
+
+    return Array.from(reporteMap.values());
   }
 }

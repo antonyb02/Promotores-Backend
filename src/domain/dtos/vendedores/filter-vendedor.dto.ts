@@ -8,6 +8,7 @@ export class FilterVendedorDto {
     public readonly cedula?: string,
     public readonly tipoCedula?: TiposCedula,
     public readonly estatus?: EstatusUsuario,
+    public readonly telefono?: string,
     public readonly creadoPorTaquillaId?: number,
     public readonly creadoPorUsuarioId?: number,
   ) {}
@@ -24,6 +25,7 @@ export class FilterVendedorDto {
       limit = 10,
       creadoPorTaquillaId,
       creadoPorUsuarioId,
+      telefono,
     } = object;
     let cleanNombre: string | undefined;
     if (nombre !== undefined) {
@@ -42,6 +44,21 @@ export class FilterVendedorDto {
           return ["La cédula debe contener solo números", undefined];
         }
         cleanCedula = trimmedCedula;
+      }
+    }
+    let cleanTelefono: string | undefined;
+    if (telefono !== undefined) {
+      if (typeof telefono !== "string" && typeof telefono !== "number")
+        return ["El telefono debe ser un texto o número", undefined];
+
+      const trimmedTelefono = String(telefono)
+        .replace(/[\s().+-]/g, "")
+        .trim();
+      if (trimmedTelefono !== "") {
+        if (!/^\d+$/.test(trimmedTelefono)) {
+          return ["El telefono debe contener solo números", undefined];
+        }
+        cleanTelefono = trimmedTelefono;
       }
     }
 
@@ -135,6 +152,7 @@ export class FilterVendedorDto {
         cleanCedula,
         cleanTipoCedula,
         cleanStatus,
+        cleanTelefono,
         cleanTaquillaId,
         cleanUsuarioId,
       ),

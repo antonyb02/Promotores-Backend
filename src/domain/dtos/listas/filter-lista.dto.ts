@@ -1,4 +1,8 @@
-import { EstatusListas, Monedas } from "../../../interfaces/generales";
+import {
+  EstatusListas,
+  LetrasListas,
+  Monedas,
+} from "../../../interfaces/generales";
 
 export class FilterListaDto {
   private constructor(
@@ -13,6 +17,8 @@ export class FilterListaDto {
     public readonly toFecha?: Date,
     public readonly fromMonto?: number,
     public readonly toMonto?: number,
+    public readonly titulo?: string,
+    public readonly letra?: LetrasListas,
   ) {}
 
   static create(object: {
@@ -30,7 +36,16 @@ export class FilterListaDto {
       toFecha,
       fromMonto,
       toMonto,
+      titulo,
+      letra,
     } = object;
+
+    let cleanTitulo: string | undefined;
+    if (titulo !== undefined) {
+      if (typeof titulo !== "string")
+        return ["El titulo debe ser un texto", undefined];
+      cleanTitulo = titulo.trim() !== "" ? titulo.trim() : undefined;
+    }
 
     let cleanStatus: EstatusListas | undefined;
     if (estatus !== undefined) {
@@ -148,6 +163,23 @@ export class FilterListaDto {
         cleanMoneda = upperMoneda as Monedas;
       }
     }
+    let cleanLetra: LetrasListas | undefined;
+
+    if (letra !== undefined) {
+      if (typeof letra !== "string") {
+        return ["La letra debe ser un texto", undefined];
+      }
+      const upperLetra = letra.trim().toUpperCase();
+      if (upperLetra !== "") {
+        if (!Object.values(LetrasListas).includes(upperLetra as LetrasListas)) {
+          return [
+            `Letra no válida. Debe ser uno de: ${Object.values(LetrasListas).join(", ")}`,
+            undefined,
+          ];
+        }
+        cleanLetra = upperLetra as LetrasListas;
+      }
+    }
 
     const parseOptionalId = (
       val: unknown,
@@ -204,6 +236,8 @@ export class FilterListaDto {
         toFechaParseada,
         cleanFromMonto,
         cleanToMonto,
+        cleanTitulo,
+        cleanLetra,
       ),
     ];
   }

@@ -22,6 +22,11 @@ export enum EstatusListas {
   ACTIVO = "ACTIVO",
   NULO = "NULO",
 }
+export enum LetrasListas {
+  A = "A",
+  B = "B",
+  C = "C",
+}
 export interface UsuarioAuthInterface {
   id: number;
   usuario: string;
@@ -31,4 +36,13 @@ export interface UsuarioAuthInterface {
 export enum TiposCedula {
   V = "V",
   E = "E",
+}
+export enum DiasSemana {
+  LUNES = "LUNES",
+  MARTES = "MARTES",
+  MIERCOLES = "MIERCOLES",
+  JUEVES = "JUEVES",
+  VIERNES = "VIERNES",
+  SABADO = "SABADO",
+  DOMINGO = "DOMINGO",
 }

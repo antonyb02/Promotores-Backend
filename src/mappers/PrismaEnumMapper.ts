@@ -1,5 +1,6 @@
 import {
   EstatusListas,
+  LetrasListas,
   Monedas,
   RolesUsuario,
   TiposCedula,
@@ -11,6 +12,7 @@ import {
   RolUsuario as PrismaRolUsuario,
   TipoCedula,
   EstatusLista,
+  LetraLista,
 } from "@prisma/client";
 
 const MAPA_MONEDA: Record<Monedas, PrismaMoneda> = {
@@ -41,6 +43,11 @@ const MAPA_TIPO_CEDULA: Record<TiposCedula, TipoCedula> = {
   [TipoCedula.V]: TipoCedula.V,
   [TipoCedula.E]: TipoCedula.E,
 };
+const MAPA_LETRA_LISTA: Record<LetrasListas, LetraLista> = {
+  [LetrasListas.A]: LetraLista.A,
+  [LetrasListas.B]: LetraLista.B,
+  [LetrasListas.C]: LetraLista.C,
+};
 
 export class PrismaEnumMapper {
   static toMoneda(m: Monedas): PrismaMoneda {
@@ -59,5 +66,8 @@ export class PrismaEnumMapper {
   }
   static toTipoCedula(tipo: TiposCedula): TipoCedula {
     return MAPA_TIPO_CEDULA[tipo];
+  }
+  static toLetraLista(letra: LetrasListas): LetraLista {
+    return MAPA_LETRA_LISTA[letra];
   }
 }
